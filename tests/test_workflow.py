@@ -4,6 +4,7 @@ import io
 import json
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -142,6 +143,9 @@ class WorkflowTests(unittest.TestCase):
         hits = invoke("search", self.inventory, "PANEL label")
         self.assertEqual([h["citation"]["revision"] for h in hits], ["A", "B"])
         self.assertEqual(invoke("search", self.inventory, "Amber"), [])
+        self.assertEqual(invoke("search", self.inventory, " Indigo. "), [])
+        self.assertEqual(len(invoke("search", self.inventory, " Indigo.")), 1)
+        invoke("search", self.inventory, "   ", fails=True)
         self.assertNotIn(".txt", json.dumps(hits))
         with TemporaryDirectory() as folder:
             file = Path(folder) / "hits.json"
@@ -154,6 +158,39 @@ class WorkflowTests(unittest.TestCase):
             file.write_text(json.dumps([{"text": trial["answer"], "citation": trial["citation"]}]))
             with patch("englib.inventory._read_file", side_effect=AssertionError):
                 invoke("verify", self.inventory, file, fails=True)
+
+    @unittest.skipUnless(find_spec("openpyxl"), "requires openpyxl")
+    def test_sheet_title_is_an_exact_location_even_with_nonbreaking_space(self):
+        from openpyxl import Workbook
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            book = Workbook()
+            book.active.title = "Run\u00a01"
+            book.active["B2"] = "Blue"
+            book.save(root / "book.xlsx")
+            book.close()
+            inventory = root / "inventory.json"
+            row = {
+                "id": "book",
+                "revision": "1",
+                "family": "f",
+                "path": "book.xlsx",
+                "uses": ["search", "training"],
+            }
+            inventory.write_text(json.dumps({"version": 1, "sources": [row]}))
+            inventory.write_text(json.dumps(invoke("pin", inventory)))
+            hits = invoke("search", inventory, "Blue")
+            evidence = root / "hits.json"
+            evidence.write_text(json.dumps(hits))
+            ref = hits[0]["citation"]
+            self.assertEqual(ref["location"], "'Run\u00a01'!B2")
+            self.assertEqual(invoke("verify", inventory, evidence), {"matched": 1})
+            record = {"id": "q", "question": "Which colour?", "citation": ref, "answer": "Blue"}
+            self.assertEqual(examples(root, load(inventory), [record])[0]["answer"], "Blue")
+            ref["location"] = "'Run 1'!B2"
+            evidence.write_text(json.dumps(hits))
+            invoke("verify", inventory, evidence, fails=True)
 
     def test_pinning_and_stale_files(self):
         with TemporaryDirectory() as folder:

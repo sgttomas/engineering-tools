@@ -43,8 +43,8 @@ def _passages(root: Path, source: Source) -> list[Passage]:
 
 def search(root: Path, sources: Iterable[Source], query: str) -> list[dict]:
     """Find a literal substring within one passage. The original text stays intact."""
-    needle = query.strip().casefold()
-    if not needle:
+    needle = query.casefold()
+    if not needle.strip():
         raise LibraryError("Provide a nonblank search phrase")
     results = []
     for source in sources:
@@ -71,7 +71,11 @@ class Evidence:
         source = self.permitted.get(key)
         if source is None:
             raise LibraryError("Source is unknown or outside the requested use")
-        location = label(ref["location"])
+        # Locations are produced by the reader and can include arbitrary sheet
+        # names. Preserve their exact spelling, including nonbreaking spaces.
+        location = ref["location"]
+        if not isinstance(location, str) or not location.strip():
+            raise LibraryError("Expected a nonempty citation location")
         if ref != citation(source, location):
             raise LibraryError("Citation references a different source version")
         if key not in self._texts:

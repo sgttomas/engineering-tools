@@ -74,8 +74,7 @@ class PdfReaderTests(unittest.TestCase):
             with self.assertRaisesRegex(LibraryError, "pypdf"):
                 extract(".pdf", b"")
 
-    @unittest.skipUnless(find_spec("pypdf"), "requires pypdf")
-    def test_pdf_text_layer(self):
+    def _pdf(self, *, encoding=None):
         from pypdf import PdfWriter
         from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
@@ -91,6 +90,8 @@ class PdfReaderTests(unittest.TestCase):
                     NameObject("/BaseFont"): NameObject("/Helvetica"),
                 }
             )
+            if encoding:
+                font[NameObject("/Encoding")] = NameObject(encoding)
             fonts = DictionaryObject({NameObject("/F1"): font})
             page["/Resources"][NameObject("/Font")] = fonts
             content = DecodedStreamObject()
@@ -98,8 +99,20 @@ class PdfReaderTests(unittest.TestCase):
             page[NameObject("/Contents")] = content
         data = BytesIO()
         writer.write(data)
+        return data.getvalue()
+
+    @unittest.skipUnless(find_spec("pypdf"), "requires pypdf")
+    def test_unsupported_encoding_cannot_leak_or_pass(self):
+        pdf = self._pdf(encoding="/InventedPrivateEncoding")
+        with self.assertNoLogs(level="WARNING"), self.assertRaises(LibraryError) as caught:
+            extract(".pdf", pdf)
+        self.assertNotIn("InventedPrivateEncoding", str(caught.exception))
+        self.assertEqual(extract(".pdf", self._pdf())[0].text, "One")
+
+    @unittest.skipUnless(find_spec("pypdf"), "requires pypdf")
+    def test_pdf_text_layer(self):
         self.assertEqual(
-            extract(".PDF", data.getvalue()),
+            extract(".PDF", self._pdf()),
             [
                 Passage("page:1", "One"),
                 Passage("page:3", "Three"),

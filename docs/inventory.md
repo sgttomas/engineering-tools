@@ -80,8 +80,9 @@ old version in place.
 | DOCX | `paragraph 2` or `table 1 row 2 column 1` identifies a body paragraph or top-level table cell, read by python-docx. |
 
 Search matches a literal phrase within a single nonblank passage, ignoring
-case. PDF reading order can differ from the page. Pages without readable
-text are skipped. An entirely unreadable source fails the operation. The
+case but preserving spaces. PDF reading order can differ from the page.
+Pages without readable text are skipped. A PDF parser warning or error
+stops extraction for that file. An entirely unreadable source fails the operation. The
 Word reader omits headers, footnotes, nested tables and drawings. Merged
 cells appear once. The Excel reader skips hidden sheets, rows and columns.
 Visibility and styling are unreliable privacy controls. Only admit a file

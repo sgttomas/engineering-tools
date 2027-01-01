@@ -1,7 +1,10 @@
 """Extract located text from a single in-memory source revision."""
 
 import csv
+import logging
+import warnings
 from io import BytesIO, StringIO
+from threading import Lock
 
 from .model import LibraryError, Passage
 
@@ -44,22 +47,50 @@ def _read_text(suffix: str, data: bytes) -> list[Passage]:
     ]
 
 
+class _PdfDiagnostics(logging.Handler):
+    """Only remember whether the parser reported a problem, never its content."""
+
+    failed = False
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.failed = True
+
+
+_pdf_lock = Lock()
+
+
 def _read_pdf(data: bytes) -> list[Passage]:
     try:
         from pypdf import PdfReader
     except ImportError:
         raise LibraryError("Reading PDFs requires pypdf") from None
 
-    try:
-        reader = PdfReader(BytesIO(data), strict=True)
-        return [
-            Passage(f"page:{number}", text)
-            for number, page in enumerate(reader.pages, 1)
-            if (text := page.extract_text()).strip()
-        ]
-    except Exception:
-        # Parser exceptions vary by PDF object and can include source bytes.
-        raise LibraryError("Cannot read PDF text layer") from None
+    # A parser can log an unsupported encoding, then still return guessed
+    # text. Capture diagnostics at the package logger before they reach stderr.
+    with _pdf_lock, warnings.catch_warnings():
+        log = logging.getLogger("pypdf")
+        prior = log.handlers, log.propagate, log.level
+        diagnostics = _PdfDiagnostics(logging.WARNING)
+        try:
+            log.handlers, log.propagate = [diagnostics], False
+            log.setLevel(logging.WARNING)
+            warnings.simplefilter("error", UserWarning)
+            reader = PdfReader(BytesIO(data), strict=True)
+            passages = [
+                Passage(f"page:{number}", text)
+                for number, page in enumerate(reader.pages, 1)
+                if (text := page.extract_text()).strip()
+            ]
+        except Exception:
+            # Parser errors can contain excerpts of the original file.
+            raise LibraryError("Cannot read PDF text layer") from None
+        finally:
+            log.handlers, log.propagate, level = prior
+            log.setLevel(level)
+            diagnostics.close()
+        if diagnostics.failed:
+            raise LibraryError("PDF reader reported a problem with the text layer")
+        return passages
 
 
 def extract(suffix: str, data: bytes) -> list[Passage]:
