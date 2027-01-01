@@ -1,64 +1,81 @@
-# Engineering Library Tools
+# Engineering Tools
 
-Tools for building a reference library from material you control, finding the
-source of an answer, and preparing examples for training and evaluating models.
+Build a local inventory, find a passage in a specific revision and check
+whether an answer matches the cited evidence. The same inventory can keep
+related sources together when preparing training and evaluation datasets.
 
-This repository describes the proposed interfaces. It has no software release yet.
+This is a development preview. The core commands run offline with Python
+3.11 or newer. They need no service, model, GPU or third-party package.
+The examples use invented documents.
 
-## What is a reference library?
+## Try it from the checkout
 
-A reference library is a collection of sources that you can find, identify by
-version and inspect at the point a claim relies on. An existing document manager,
-a directory with a catalogue or a database can serve this purpose.
+```sh
+python3 -m englib inspect examples/inventory.json
+python3 -m englib search examples/inventory.json "panel label"
+python3 -m englib split examples/inventory.json
+python3 -m englib examples examples/inventory.json examples/training.json
+python3 -m englib score examples/inventory.json examples/evaluation.json examples/predictions.json
+```
 
-For example, an engineer might have two revisions of a pump manual and a
-spreadsheet of test results. A search result should lead back to the particular
-revision and page or spreadsheet cell. If a value came from a scanned table, the
-engineer should be able to see the original and tell whether anyone checked the
-transcription.
+The search finds **Indigo** in revision A and **Violet** in revision B.
+Each result identifies the source, revision, location and fingerprint of
+the original bytes. A colleague can save these results in a local JSON file
+and run `python3 -m englib verify examples/inventory.json RESULTS.json` to
+check that the passages still match.
 
-## Which pieces do you need?
+The two manuals belong to one family. Both go to training. An independent
+test sheet is reserved for evaluation. The note has no permissions and is
+excluded. The example prediction cites the right cell, so one answer passes.
+Try passing `examples/evaluation.json` to the `examples` command in place of
+`examples/training.json`. The command refuses the request before opening
+the test sheet.
 
-- **Build and check a library.** Catalogue sources and versions. Extract text
-  and tables when needed. Preserve source locations, reading limitations and
-  checks. An existing library can supply these records through an adapter.
-- **Search and investigate.** Start with word search and links to the originals.
-  Related-document search can add suggestions. Check those leads at the source.
-- **Prepare training and evaluation data.** Decide which sources may be used for
-  each purpose. Group related records before separating training, development
-  and independent tests. Keep each example traceable to its evidence.
-- **Develop specialist models.** Train and compare candidates using eligible
-  examples and independent tests. For an application operator, supply the
-  application's operations, test cases and a way to check the outcome.
+## Use your own material
 
-## A minimal example for splitting sources
+A reference library can start with a folder and a JSON inventory. An existing
+document manager can also supply the inventory. Users decide which files
+belong together, who can access them and which uses they permit.
 
-A tool that assigns sources to groups can work with a small local inventory.
-It does not need to read the underlying documents. These identifiers are invented.
+1. Keep the inventory and source files **outside this checkout**. Follow the
+   [source format](docs/inventory.md) and [JSON Schema](englib/inventory.schema.json).
+2. Run `inspect` to check the declarations, then `pin` to record the file
+   fingerprints. Write the result to a new file in the inventory directory.
+3. Search the pinned inventory. Check the original before relying on a result.
+   For training or evaluation, follow the [dataset guide](docs/datasets.md).
 
-| Source version | Related family | Allowed use |
-| --- | --- | --- |
-| manual-1 | manual | training |
-| manual-2 | manual | training |
-| test-sheet-1 | test-sheet | evaluation |
-| note-1 | note | excluded |
+The commands print JSON to standard output. Keep results private. Even a
+source ID, file fingerprint or split assignment can disclose information about
+a collection. Treat documents and inventories as trusted local inputs. The
+tools have no network service, user accounts or operating-system access controls.
 
-Keep both versions of the manual together. Reserve the test sheet for independent
-evaluation and omit the note. If the sheet is derived from the manual, link
-their families and resolve the conflicting uses before assigning either.
-Treat unknown permission as excluded. Splitting cannot grant permission.
+## Formats and installation
 
-Making an actual training example takes more than this inventory. A local
-adapter must retrieve the permitted material and record its source location.
-A page-reading example also needs the page image and an independently checked
-reading. A search example needs a question and evidence for the expected answer.
+Text, Markdown, CSV and TSV work with the standard library. Install the package
+in a virtual environment for the `englib` command. The optional readers handle
+PDF text layers, Word documents and Excel workbooks.
 
-## What belongs here
+```sh
+python3 -m pip install .
+# Include both optional readers if needed
+python3 -m pip install '.[pdf,office]'
+```
 
-Contribute reusable software, documentation and invented examples. Keep source
-collections, local configuration, indexes, checks on real documents, training
-records, prompts, model outputs and weights outside the checkout. Even filenames,
-source fingerprints and membership lists can identify a collection.
+Each invocation reads permitted files on demand and keeps the results in
+memory. The preview is intended for small local collections. It does not
+perform OCR, evaluate engineering correctness, discover every relationship
+between documents or train models.
 
-Users choose their own storage, document groups and access rules. No hosted
-collection or account is required by the proposed data model.
+## Check the implementation
+
+```sh
+python3 -B -m unittest discover -v
+```
+
+Tests for optional packages skip when those packages are absent. Install
+`.[pdf,office]` and `jsonschema` in the test environment for the full suite.
+
+Use only invented fixtures in contributions. Keep real collections, local
+configuration, prompts, answers, logs, datasets, model outputs and credentials
+out of version control. The ignore file helps prevent accidental additions.
+Review the actual staged contents before committing.

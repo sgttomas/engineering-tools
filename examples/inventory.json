@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "manual-1",
+      "revision": "A",
+      "family": "manual",
+      "uses": [
+        "search",
+        "training"
+      ],
+      "related": [],
+      "path": "manual-a.txt",
+      "sha256": "87068e128b67d501a4fb368f56ddd15ceac4789d52efc821fca015c025be0300"
+    },
+    {
+      "id": "manual-2",
+      "revision": "B",
+      "family": "manual",
+      "uses": [
+        "search",
+        "training"
+      ],
+      "related": [],
+      "path": "manual-b.txt",
+      "sha256": "3ac75c304e3992ff43547233aeb7b9a844ad7228c1bad25f6ab07d454a5d64d6"
+    },
+    {
+      "id": "test-sheet-1",
+      "revision": "1",
+      "family": "test-sheet",
+      "uses": [
+        "evaluation"
+      ],
+      "related": [],
+      "path": "trial.csv",
+      "sha256": "37963a2a9b76864c0bc6a87978de38ae1633568d5d51d3cbfad130ef918debe7"
+    },
+    {
+      "id": "note-1",
+      "revision": "1",
+      "family": "note",
+      "uses": [],
+      "related": []
+    }
+  ]
+}

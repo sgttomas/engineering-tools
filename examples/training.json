@@ -1,0 +1,13 @@
+[
+  {
+    "id": "label",
+    "question": "What does revision B say about the panel label?",
+    "answer": "The panel label is Violet.",
+    "citation": {
+      "source": "manual-2",
+      "revision": "B",
+      "location": "line:2",
+      "sha256": "3ac75c304e3992ff43547233aeb7b9a844ad7228c1bad25f6ab07d454a5d64d6"
+    }
+  }
+]

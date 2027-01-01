@@ -1,0 +1,14 @@
+[
+  {
+    "id": "marker",
+    "answer": "Amber",
+    "citations": [
+      {
+        "source": "test-sheet-1",
+        "revision": "1",
+        "location": "cell:B2",
+        "sha256": "37963a2a9b76864c0bc6a87978de38ae1633568d5d51d3cbfad130ef918debe7"
+      }
+    ]
+  }
+]

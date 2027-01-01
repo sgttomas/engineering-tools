@@ -1,0 +1,3 @@
+# The invented examples pin the raw file bytes.
+examples/*.txt text eol=lf
+examples/*.csv text eol=lf

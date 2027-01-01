@@ -1,0 +1,21 @@
+# Only source, tests, docs and the named invented examples belong in this tree.
+*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/pyproject.toml
+!/englib/
+!/englib/*.py
+!/tests/
+!/tests/*.py
+!/docs/
+!/docs/*.md
+!/examples/
+!/examples/inventory.json
+!/examples/training.json
+!/examples/evaluation.json
+!/examples/predictions.json
+!/examples/manual-a.txt
+!/examples/manual-b.txt
+!/examples/trial.csv
+!/englib/inventory.schema.json
