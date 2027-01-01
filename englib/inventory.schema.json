@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Engineering Library Tools inventory, version 1",
+  "description": "Use englib.inventory.read_json and parse_inventory for final validation. Python also checks duplicate JSON properties, integer spelling of version, Unicode printability, unique source IDs and paths, and links to other records.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "sources"],
+  "properties": {
+    "version": {"type": "integer", "const": 1},
+    "sources": {"type": "array", "items": {"$ref": "#/$defs/source"}}
+  },
+  "$defs": {
+    "label": {
+      "type": "string",
+      "description": "Printable text without surrounding whitespace.",
+      "minLength": 1,
+      "not": {"pattern": "^\\s|\\s$|[\\u0000-\\u001f\\u007f-\\u009f]"}
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "revision", "family"],
+      "properties": {
+        "id": {"$ref": "#/$defs/label", "description": "Unique ID for this revision."},
+        "revision": {"$ref": "#/$defs/label"},
+        "family": {"$ref": "#/$defs/label", "description": "Group revisions that must stay together when splitting."},
+        "title": {"$ref": "#/$defs/label"},
+        "uses": {
+          "description": "Allowed uses. Omit or leave empty to exclude the source.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"enum": ["search", "training", "development", "evaluation"]}
+        },
+        "related": {
+          "description": "IDs of other sources in this inventory to keep together when splitting.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/label"}
+        },
+        "path": {
+          "$ref": "#/$defs/label",
+          "description": "Relative to the inventory directory. Use forward slashes without empty, dot or parent segments. Python checks file containment and rejects symbolic links when opening a source.",
+          "not": {"pattern": "[:\\\\]|(^|/)\\.{0,2}(/|$)"}
+        },
+        "sha256": {
+          "description": "Lowercase SHA-256 of the original file bytes. Python checks this fingerprint when opening the source.",
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}
