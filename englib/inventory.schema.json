@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Engineering Library Tools inventory, version 1",
+  "title": "Engineering Tools inventory, version 1",
   "description": "Use englib.inventory.read_json and parse_inventory for final validation. Python also checks duplicate JSON properties, integer spelling of version, Unicode printability, unique source IDs and paths, and links to other records.",
   "type": "object",
   "additionalProperties": false,

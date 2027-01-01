@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "engineering-library-tools"
+name = "engineering-tools"
 version = "0.1.0.dev0"
 description = "Local reference library and evidence-based dataset tools"
 requires-python = ">=3.11"
