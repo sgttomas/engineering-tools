@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import asdict, replace
+from decimal import Decimal, DecimalException
 from hashlib import sha256
 from pathlib import Path
 
-from .model import PARTITIONS, LibraryError, Source
+from .model import PARTITIONS, LibraryError, Source, StaleSourceError
 
 
 def _unique(pairs: list[tuple]) -> dict:
@@ -22,12 +24,37 @@ def _reject_constant(_value: str) -> None:
     raise LibraryError("Invalid JSON number")
 
 
-def read_json(path: Path) -> object:
+def _checked_float(token: str) -> float:
+    # Do not turn distinct submitted actions into the same binary float before
+    # comparing them. The calculation checker supplies its own Decimal parser.
+    value = float(token)
+    try:
+        stated = Decimal(token)
+        # Large floats can print as the original power of ten but compare
+        # equal to a different, exact JSON integer.
+        if math.isfinite(value) and Decimal(str(value)) == stated:
+            if not value.is_integer() or int(value) == stated:
+                return value
+    except DecimalException:
+        pass
+    raise LibraryError("JSON number cannot be represented without changing its decimal value")
+
+
+def read_json(path: Path, *, parse_float=_checked_float) -> object:
+    try:
+        return parse_json(path.read_bytes(), parse_float=parse_float)
+    except OSError:
+        raise LibraryError("Cannot read UTF-8 JSON input") from None
+
+
+def parse_json(data: bytes, *, parse_float=_checked_float) -> object:
+    """Parse exactly the bytes that passed any preceding fingerprint check."""
     try:
         return json.loads(
-            path.read_text(encoding="utf-8-sig"),
+            data.decode("utf-8-sig"),
             object_pairs_hook=_unique,
             parse_constant=_reject_constant,
+            parse_float=parse_float,
         )
     except LibraryError:
         raise
@@ -113,7 +140,7 @@ def to_inventory(sources: tuple[Source, ...]) -> dict:
     return {"version": 1, "sources": rows}
 
 
-def _read_file(root: Path, source: Source) -> bytes:
+def _read_file(root: Path, source: Source, *, max_bytes: int | None = None) -> bytes:
     if not source.uses or source.path is None:
         raise LibraryError("Source is excluded or lacks a local file")
     try:
@@ -125,18 +152,23 @@ def _read_file(root: Path, source: Source) -> bytes:
                 raise LibraryError("Source paths cannot use symbolic links")
         if not path.resolve(strict=True).is_relative_to(base) or not path.is_file():
             raise LibraryError("Expected an ordinary file inside the inventory folder")
-        data = path.read_bytes()
+        if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 1):
+            raise LibraryError("Expected a positive file size limit")
+        with path.open("rb") as stream:
+            data = stream.read() if max_bytes is None else stream.read(max_bytes + 1)
+        if max_bytes is not None and len(data) > max_bytes:
+            raise LibraryError("Source file exceeds the size limit")
     except (OSError, RuntimeError):
         raise LibraryError("Cannot open a local source file") from None
     if source.sha256 and sha256(data).hexdigest() != source.sha256:
-        raise LibraryError("Source bytes changed. Review the revision and fingerprint")
+        raise StaleSourceError("Source bytes changed. Review the revision and fingerprint")
     return data
 
 
-def read_pinned(root: Path, source: Source) -> bytes:
+def read_pinned(root: Path, source: Source, *, max_bytes: int | None = None) -> bytes:
     if not source.sha256:
         raise LibraryError("Pin the source fingerprint before reading evidence")
-    return _read_file(root, source)
+    return _read_file(root, source, max_bytes=max_bytes)
 
 
 def pin(root: Path, sources: tuple[Source, ...]) -> tuple[Source, ...]:
@@ -148,3 +180,33 @@ def pin(root: Path, sources: tuple[Source, ...]) -> tuple[Source, ...]:
             source = replace(source, sha256=sha256(data).hexdigest())
         result.append(source)
     return tuple(result)
+
+
+def separate_files(root: Path, sources: tuple[Source, ...], *paths: Path) -> None:
+    """A side input must not double as an inventoried source, even under another name.
+
+    Compare local file identities before opening side inputs. Keep the inventory
+    and its directory stable for the duration of each operation.
+    """
+    if not paths:
+        return
+    names = set()
+    identities = set()
+    try:
+        for path in paths:
+            names.add(path.resolve())
+            if path.exists() and path.is_file():
+                info = path.stat()
+                identities.add((info.st_dev, info.st_ino))
+        for source in sources:
+            if source.path is None:
+                continue
+            candidate = root / source.path
+            if candidate.resolve() in names:
+                raise LibraryError("Use separate files for sources and auxiliary inputs")
+            if identities and candidate.is_file():
+                info = candidate.stat()
+                if (info.st_dev, info.st_ino) in identities:
+                    raise LibraryError("An auxiliary file aliases an inventoried source")
+    except (RuntimeError, OSError):
+        raise LibraryError("Unable to check local file identities") from None
