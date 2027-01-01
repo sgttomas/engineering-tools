@@ -13,6 +13,10 @@ from .library import load
 from .model import PARTITIONS, LibraryError, Source
 
 
+def _literal(text: str) -> str:
+    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+
+
 def _words(text: str) -> tuple[str, ...]:
     text = unicodedata.normalize("NFKC", text).casefold()
     # Treat punctuation as a separator. This is deliberately conservative for numbers.
@@ -27,10 +31,8 @@ def _windows(tokens: tuple[str, ...], size: int):
 def _keys(record: dict):
     prompt, target = _words(record["question"]), _words(record["answer"])
     yield ("id", record["id"])
-    if prompt:
-        yield ("question", prompt)
-    if target:
-        yield ("answer", target)
+    yield ("question", prompt or _literal(record["question"]))
+    yield ("answer", target or _literal(record["answer"]))
     # Flag long passages and keys copied into prompts, even with changed whitespace.
     for seq in (prompt, target):
         for segment in _windows(seq, 8):
@@ -41,12 +43,15 @@ def _matches(first, second):
     # Inverted index keeps IDs and content local. Return row numbers only.
     index = {}
     keys = set()
+    symbols = {}
     for pos, record in enumerate(first, 1):
         for key in set(_keys(record)):
             index.setdefault(key, pos)
         answer = _words(record["answer"])
         if answer:
             keys.add(answer)
+        else:
+            symbols.setdefault(_literal(record["answer"]), pos)
     counts = Counter()
     samples = []
     for pos, record in enumerate(second, 1):
@@ -69,6 +74,14 @@ def _matches(first, second):
                         {"kind": "answer_in_prompt", "first": index["answer", match], "second": pos}
                     )
                 break
+        else:
+            # Symbol-only keys (for instance ±) have no alphanumeric tokens.
+            literal = _literal(record["question"])
+            match_pos = next((n for key, n in symbols.items() if key in literal), None)
+            if match_pos is not None:
+                counts["answer_in_prompt"] += 1
+                if len(samples) < 20:
+                    samples.append({"kind": "answer_in_prompt", "first": match_pos, "second": pos})
     return {"counts": dict(counts), "sample": samples}
 
 

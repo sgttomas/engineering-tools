@@ -217,6 +217,7 @@ def vision_examples(path: Path, reviews: Path, output: Path, *, seed: str = "0")
     sources = library.load(path)
     split = dataset.assignments(sources, inventory.label(seed))
     permitted = {s.id: s for s in sources if split.get(s.id) == "training"}
+    inventory.separate_files(path.parent, sources, reviews)
     accepted = _reviewed(inventory.read_json(reviews), permitted)
     examples = []
     with fresh_directory(output) as out:

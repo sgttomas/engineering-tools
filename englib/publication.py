@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+import unicodedata
 from html import escape
 from pathlib import Path
 
-from .inventory import label, read_json
+from .inventory import label, read_json, separate_files
 from .library import Evidence, load
 from .model import LibraryError
 from .output import fresh_directory, write_json
@@ -24,9 +25,10 @@ def _passages(rows: object, *, selection: bool = False) -> list[dict]:
         if not isinstance(row, dict) or row.keys() != fields:
             raise LibraryError("Unexpected or missing excerpt field")
         title = label(row["public_label"])
-        if title.casefold() in seen:
+        displayed = unicodedata.normalize("NFC", " ".join(title.split()).casefold())
+        if displayed in seen:
             raise LibraryError("Use distinct public labels")
-        seen.add(title.casefold())
+        seen.add(displayed)
         text = row["text"]
         if not isinstance(text, str) or not text.strip() or "\x00" in text:
             raise LibraryError("Expected nonblank excerpt text without null bytes")
@@ -35,6 +37,8 @@ def _passages(rows: object, *, selection: bool = False) -> list[dict]:
 
 
 def _selected(inventory: Path, selection: Path, purpose: str) -> list[dict]:
+    sources = load(inventory)
+    separate_files(inventory.parent, sources, selection)
     rows = read_json(selection)
     entries = _passages(rows, selection=True)
     for row in rows:
@@ -47,7 +51,7 @@ def _selected(inventory: Path, selection: Path, purpose: str) -> list[dict]:
         ):
             raise LibraryError("Each excerpt must explicitly permit this output")
 
-    permitted = (source for source in load(inventory) if "search" in source.uses)
+    permitted = (source for source in sources if "search" in source.uses)
     evidence = Evidence(inventory.parent, permitted)
     seen = set()
     for row in rows:

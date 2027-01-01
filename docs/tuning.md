@@ -64,7 +64,9 @@ The input ends with one end-of-sequence token. Prompt labels use the ignore
 index `-100`. The causal model shifts the labels, so it learns the first answer
 token from the last prompt position and learns when to stop. The command
 refuses empty token sequences, embedded end markers, answers that fail an exact
-encode/decode round trip and overlong rows. It trains on answer text only.
+encode/decode round trip, overlong rows and identical tokenized prompts
+with different targets. This last check is limited to the current batch.
+Inspect how your tokenizer represents units and identifiers. It trains on answer text only.
 Citations serve as evidence checks and are absent from the language target.
 
 Training uses one CPU thread with dropout disabled. Run the model operations

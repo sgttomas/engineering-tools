@@ -26,7 +26,9 @@ def assess(root: Path, sources: tuple[Source, ...], claims: object) -> dict:
     for index, row in enumerate(claims, 1):
         if not isinstance(row, dict) or row.keys() - {"claim", "evidence", "review"}:
             raise LibraryError("Unexpected claim record")
-        claim = label(row.get("claim"))
+        claim = row.get("claim")
+        if not isinstance(claim, str) or not claim.strip() or "\x00" in claim:
+            raise LibraryError("Expected a nonblank claim")
         hits = row.get("evidence")
         if not isinstance(hits, list) or not hits:
             raise LibraryError("A claim needs at least one cited passage")

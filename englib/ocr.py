@@ -62,6 +62,15 @@ def _dimensions(suffix: str, data: bytes) -> tuple[int, int]:
     raise LibraryError("Expected a PNG or JPEG image")
 
 
+def word_flags(text: str, confidence: float) -> list[str]:
+    flags = []
+    if confidence < 80:
+        flags.append("low_confidence")
+    if not re.fullmatch("[a-zA-Z]+", text):
+        flags.append("number_or_symbol")
+    return flags
+
+
 def _read_tsv(data: bytes, width: int, height: int) -> tuple[list[dict], str]:
     """Preserve Tesseract reading order and use the complete line identity."""
     if len(data) > 8 * 1024 * 1024:
@@ -102,11 +111,7 @@ def _read_tsv(data: bytes, width: int, height: int) -> tuple[list[dict], str]:
                 lines.append([])
                 previous = identity
             lines[-1].append(text)
-            flags = []
-            if confidence < 80:
-                flags.append("low_confidence")
-            if not re.fullmatch("[a-zA-Z]+", text):
-                flags.append("number_or_symbol")
+            flags = word_flags(text, confidence)
             words.append(
                 {
                     "text": text,

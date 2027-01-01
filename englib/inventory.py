@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import asdict, replace
+from decimal import Decimal, DecimalException
 from hashlib import sha256
 from pathlib import Path
 
@@ -22,14 +24,26 @@ def _reject_constant(_value: str) -> None:
     raise LibraryError("Invalid JSON number")
 
 
-def read_json(path: Path, *, parse_float=float) -> object:
+def _checked_float(token: str) -> float:
+    # Do not turn distinct submitted actions into the same binary float before
+    # comparing them. The calculation checker supplies its own Decimal parser.
+    value = float(token)
+    try:
+        if math.isfinite(value) and Decimal(str(value)) == Decimal(token):
+            return value
+    except DecimalException:
+        pass
+    raise LibraryError("JSON number cannot be represented without changing its decimal value")
+
+
+def read_json(path: Path, *, parse_float=_checked_float) -> object:
     try:
         return parse_json(path.read_bytes(), parse_float=parse_float)
     except OSError:
         raise LibraryError("Cannot read UTF-8 JSON input") from None
 
 
-def parse_json(data: bytes, *, parse_float=float) -> object:
+def parse_json(data: bytes, *, parse_float=_checked_float) -> object:
     """Parse exactly the bytes that passed any preceding fingerprint check."""
     try:
         return json.loads(
@@ -162,3 +176,33 @@ def pin(root: Path, sources: tuple[Source, ...]) -> tuple[Source, ...]:
             source = replace(source, sha256=sha256(data).hexdigest())
         result.append(source)
     return tuple(result)
+
+
+def separate_files(root: Path, sources: tuple[Source, ...], *paths: Path) -> None:
+    """A side input must not double as an inventoried source, even under another name.
+
+    Compare local file identities before opening side inputs. Keep the inventory
+    and its directory stable for the duration of each operation.
+    """
+    if not paths:
+        return
+    names = set()
+    identities = set()
+    try:
+        for path in paths:
+            names.add(path.resolve())
+            if path.exists() and path.is_file():
+                info = path.stat()
+                identities.add((info.st_dev, info.st_ino))
+        for source in sources:
+            if source.path is None:
+                continue
+            candidate = root / source.path
+            if candidate.resolve() in names:
+                raise LibraryError("Use separate files for sources and auxiliary inputs")
+            if identities and candidate.is_file():
+                info = candidate.stat()
+                if (info.st_dev, info.st_ino) in identities:
+                    raise LibraryError("An auxiliary file aliases an inventoried source")
+    except (RuntimeError, OSError):
+        raise LibraryError("Unable to check local file identities") from None

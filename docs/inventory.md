@@ -88,6 +88,13 @@ cells appear once. The Excel reader skips hidden sheets, rows and columns.
 Visibility and styling are unreliable privacy controls. Only admit a file
 when the entire file is permitted for the declared operations.
 
+Keep questions, answer keys, selection rules and other side inputs separate
+from the files listed as sources. Inventory-based commands check local file
+identities, including hard links, before reading these side inputs. They may
+inspect file metadata for this check. A file copied elsewhere with a new
+identity is outside this safeguard. Check what you supply, including every
+manual question and prompt, before using it.
+
 Use a stable local folder that you control. Reading is in memory, with no
 sandbox or resource limits for hostile files. Keep the original documents
 available for inspection. The toolkit does not manage credentials, enforce

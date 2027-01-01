@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import dataset, library
-from .inventory import label, read_json, to_inventory
+from .inventory import label, read_json, separate_files, to_inventory
 from .model import LibraryError
 from .output import fresh_directory, write_json
 
@@ -123,6 +123,15 @@ def _fit(torch, model, norm, tokenizer, rows: list[dict], plan: dict) -> dict:
         raise LibraryError("Expected a single end-of-sequence token ID in the model")
     limit = min(plan["max_length"], model.config.max_position_embeddings)
     batches = [_tokens(tokenizer, row, eos, limit) for row in rows]
+    # A lossy vocabulary can collapse revision labels, units or identifiers.
+    # Refuse an update that would teach conflicting answers to the same tokens.
+    targets = {}
+    for ids, labels in batches:
+        boundary = next(i for i, token in enumerate(labels) if token != -100)
+        key = tuple(ids[:boundary])
+        target = tuple(labels[boundary:])
+        if targets.setdefault(key, target) != target:
+            raise LibraryError("Identical tokenized prompts have conflicting targets")
     norm.requires_grad_(True)
     before = [p.detach().clone() for p in norm.parameters()]
     total_loss = 0.0
@@ -213,6 +222,10 @@ def fine_tune(
     if type(fit) is not bool or fit != (model is not None) or fit != (output is not None):
         raise LibraryError("Supply --fit, --model and --output together to train")
     sources = library.load(inventory)
+    controls = [] if isinstance(questions, OperatorInputs) else [questions]
+    if model is not None:
+        controls.extend(model / name for name in _BASE_FILES)
+    separate_files(inventory.parent, sources, *controls)
     if isinstance(questions, OperatorInputs):
         rows = _operator_rows(inventory, questions, label(seed))
         if sources != library.load(inventory):

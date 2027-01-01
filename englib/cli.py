@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from .dataset import assignments, evaluate, examples
-from .inventory import pin, read_json, to_inventory
+from .inventory import pin, read_json, separate_files, to_inventory
 from .library import inspect, load, search, verify
 from .model import LibraryError
 
@@ -79,6 +79,14 @@ def parser() -> argparse.ArgumentParser:
 
 
 def run(args: argparse.Namespace) -> object:
+    if hasattr(args, "inventory"):
+        auxiliary = [
+            value
+            for name, value in vars(args).items()
+            if name != "inventory" and isinstance(value, Path)
+        ]
+        if auxiliary:
+            separate_files(args.inventory.parent, load(args.inventory), *auxiliary)
     if hasattr(args, "handler"):
         return args.handler(args)
     sources = load(args.inventory)

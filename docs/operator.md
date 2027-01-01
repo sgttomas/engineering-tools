@@ -81,7 +81,10 @@ actions. The scorer obtains the outcome by replaying those actions. A pass
 requires the specified terminal status, every ordered action with its
 arguments and the full final observation. Comparison is exact, including
 array order. Equal numbers match across integer and decimal spelling.
-Booleans are distinct from numbers. An alternative valid sequence needs
+Booleans are distinct from numbers. On loading JSON, the tools reject decimal
+numbers that would change value on a round trip through Python's default
+floating-point representation. This includes underflow to zero. In the
+Python API the caller is responsible for precision before passing a value. An alternative valid sequence needs
 a different rubric. This scorer assumes the reference answers are correct.
 
 IDs must be unique on each side. Unknown attempt IDs, malformed records

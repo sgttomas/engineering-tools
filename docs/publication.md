@@ -45,7 +45,8 @@ Choose new output directories in an existing parent each time.
    and `text` unchanged. Each hit is a **whole passage**, which can be an
    entire PDF page or a cell with multiple lines. Omit any passage you cannot
    disclose in full.
-2. Add a unique `public_label` of your choice. Include enough approved
+2. Add a unique `public_label` of your choice. Labels are compared after
+   folding case, normalizing Unicode and collapsing spaces. Include enough approved
    information to locate the original. Then add `allow` with only the
    authorized uses, `["publish"]`, `["bundle"]` or both as above.
    Review the label and exact text together. They are the only input fields

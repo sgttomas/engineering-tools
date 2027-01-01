@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .inventory import label, read_json
 from .model import LibraryError
+from .ocr import word_flags
 
 _NO_OBSERVATIONS = object()
 _OCR = {"citation", "width", "height", "text", "words", "flags"}
@@ -74,6 +75,8 @@ def _words(data: object) -> list[dict]:
                 raise LibraryError("Word box outside the page")
         if full:
             _flags(word["flags"])
+            if not set(word_flags(word["text"], score)) <= set(word["flags"]) <= set(data["flags"]):
+                raise LibraryError("Missing required OCR word or page warnings")
             if (
                 not _integer(word["order"])
                 or word["order"] != i
@@ -206,10 +209,11 @@ def _tokens(data: dict) -> tuple[list, dict, dict | None]:
         raise LibraryError("Expected text or one complete OCR reading")
     tokens = []
     line = column = 1
-    for match in re.finditer(r"\S+|[^\S\n]+|\n", data["text"]):
+    breaks = "\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029"
+    for match in re.finditer(rf"\S+|[^\S{breaks}]+|\r\n|[{breaks}]", data["text"]):
         text = match.group()
         tokens.append({"line": line, "column": column, "text": text})
-        if text == "\n":
+        if text[0] in breaks:
             line += 1
             column = 1
         else:

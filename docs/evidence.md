@@ -34,7 +34,7 @@ PY
 For the command line, save an array of these claim objects in a private
 JSON file. Run `englib claims INVENTORY CLAIMS`. Each evidence item has
 the exact `citation` and `text` returned by `search`. Use the original passage,
-including whitespace. Include only those two fields for a ranked hit.
+including whitespace and any line breaks in a multiline value. Include only those two fields for a ranked hit.
 
 The first run verifies each passage and returns a fingerprint for the
 statement and ordered evidence. It reports `unreviewed` even for a verbatim

@@ -19,7 +19,8 @@ development against training. For each pair it looks for reused question IDs,
 the same question or answer after normalization, shared consecutive spans of
 eight words, and shorter held-out answers in the other prompts. Normalization
 folds Unicode compatibility forms and case, using punctuation and spaces as
-separators. This can merge distinct numbers or symbols. Even a common colour
+separators. For symbol-only answers such as ±, the auditor also checks for
+a literal match after Unicode and whitespace normalization. This can merge distinct numbers or symbols. Even a common colour
 or unit can cause a match. Review findings against the original records.
 
 The result contains counts and up to twenty examples per pair by one-based
