@@ -29,8 +29,12 @@ def _checked_float(token: str) -> float:
     # comparing them. The calculation checker supplies its own Decimal parser.
     value = float(token)
     try:
-        if math.isfinite(value) and Decimal(str(value)) == Decimal(token):
-            return value
+        stated = Decimal(token)
+        # Large floats can print as the original power of ten but compare
+        # equal to a different, exact JSON integer.
+        if math.isfinite(value) and Decimal(str(value)) == stated:
+            if not value.is_integer() or int(value) == stated:
+                return value
     except DecimalException:
         pass
     raise LibraryError("JSON number cannot be represented without changing its decimal value")

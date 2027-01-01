@@ -25,7 +25,8 @@ def _passages(rows: object, *, selection: bool = False) -> list[dict]:
         if not isinstance(row, dict) or row.keys() != fields:
             raise LibraryError("Unexpected or missing excerpt field")
         title = label(row["public_label"])
-        displayed = unicodedata.normalize("NFC", " ".join(title.split()).casefold())
+        canonical = unicodedata.normalize("NFC", " ".join(title.split()))
+        displayed = unicodedata.normalize("NFC", canonical.casefold())
         if displayed in seen:
             raise LibraryError("Use distinct public labels")
         seen.add(displayed)

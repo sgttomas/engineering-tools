@@ -46,7 +46,11 @@ class Boundaries(unittest.TestCase):
                     invoke("teachers", inv, path, "--teacher", "a", fails=True)
 
     def test_no_label_or_location_loss(self):
-        for pair in (("Chapter   1", "Chapter 1"), ("Café", "Cafe\u0301")):
+        for pair in (
+            ("Chapter   1", "Chapter 1"),
+            ("Café", "Cafe\u0301"),
+            ("\u03b1\u0345\u0301", "\u03b1\u0301\u0345"),
+        ):
             with self.assertRaises(LibraryError):
                 publication._passages([{"public_label": t, "text": "excerpt"} for t in pair])
         data = b'"two\r\nlines"\n'
@@ -100,10 +104,19 @@ class Boundaries(unittest.TestCase):
         self.assertEqual(result["pairs"][0]["counts"], {"answer": 1, "answer_in_prompt": 1})
 
     def test_lost_decimal_precision_would_change_a_decision(self):
-        for literal in (b"1e-400", b"50.5000000000000001", b"1e400", b"80.000000000000001"):
+        for literal in (
+            b"1e-400",
+            b"50.5000000000000001",
+            b"1e400",
+            b"80.000000000000001",
+            b"1e23",
+            b"-1e23",
+        ):
             with self.subTest(literal=literal), self.assertRaises(LibraryError):
                 parse_json(literal)
         self.assertEqual(parse_json(b"50.500"), 50.5)
+        self.assertEqual(parse_json(b"1e20"), 10**20)
+        self.assertEqual(parse_json(b"100000000000000000000000"), 10**23)
         task = self.root / "task"
         task.write_text('{"force_N":1e-400,"stiffness_N_per_mm":1,"limit_mm":0}')
         actions = self.root / "actions"
