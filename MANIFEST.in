@@ -1,0 +1,4 @@
+include docs/*.md
+include examples/inventory.json examples/training.json examples/evaluation.json examples/predictions.json
+include examples/manual-a.txt examples/manual-b.txt examples/trial.csv
+include tests/__init__.py tests/test_*.py

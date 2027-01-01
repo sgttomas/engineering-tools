@@ -4,9 +4,23 @@ Build a reference library from material you control. Follow a search result
 to a specific revision and location, prepare training examples and compare
 what different tools or models do with the same evidence.
 
-This is a development preview for small, trusted local collections. The
+This first release is designed for small, trusted local collections. The
 command line and Python APIs work offline. No account, cloud service or
 model is needed to try the examples.
+
+## Install the release
+
+In a Python 3.11 or newer virtual environment, install the
+[release wheel](https://github.com/sgttomas/engineering-tools/releases/tag/v0.2.0)
+and run the offline demo.
+
+```sh
+python3 -m pip install https://github.com/sgttomas/engineering-tools/releases/download/v0.2.0/engineering_tools-0.2.0-py3-none-any.whl
+englib demo
+```
+
+Use the source archive for the guides, tests and example files below.
+The release includes SHA-256 checksums for both downloads.
 
 ## Start with invented documents
 
@@ -125,3 +139,10 @@ random model built in memory and local temporary files.
 See [adding a tool](docs/extensions.md). Use invented fixtures only and
 review all staged changes. Never include a user's collection or generated
 work products in a software release.
+
+## Licence
+
+Engineering Tools is available under the [MIT License](LICENSE).
+The licence covers this software and its accompanying documentation.
+Third-party dependencies, models and any documents you supply retain their
+own terms.
