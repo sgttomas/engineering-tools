@@ -64,6 +64,8 @@ contain hand-entered `cells` as above, one nonblank string per occupied
 position. For text, supply `{"text":"..."}` or complete OCR output. When
 both inputs carry OCR citations they must match. Check source identity and
 independence yourself. Two readers can make the same mistake.
+See [what a value applies to](table_review.md) for a shared column swap,
+an original-source check and a later withdrawal.
 
 - `differences` gives both locations and literal strings. A missing side
   appears as null. A `numeric` difference involves a digit or another

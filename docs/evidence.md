@@ -44,3 +44,7 @@ The caller retains the review. The command does not modify the sources,
 authenticate the reviewer, infer the conclusion or certify engineering work.
 A revision change, altered claim, new evidence or withdrawn search permission
 requires renewed examination. A fingerprint does not prove authorship.
+
+The supplied judgment can still replay after a later withdrawal. For a
+worked example that also checks the current decision history, see
+[what a table value applies to](table_review.md).

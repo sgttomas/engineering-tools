@@ -51,6 +51,12 @@ appear fast by skipping the hardest questions. Token counts depend on the
 tokenizer. The report prints configuration labels, the split seed and roster
 fingerprint, so keep it private.
 
+Each report describes one pair and omits the contributing IDs. Equal counts
+in two reports may describe different questions. For comparisons across
+configurations, keep the graded records and use [compare-outcomes](outcomes.md).
+It accepts results from independent graders. It cannot recover case membership
+from these summary reports.
+
 ### Try the sample comparison
 
 From the checkout, run this example using the invented test sheet. One

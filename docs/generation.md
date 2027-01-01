@@ -111,6 +111,9 @@ any embedded metadata. Its `examples.json` array has `id`, a relative
 or IDs, stale pins, mismatched formats, changed transcripts and matching
 reviewer and transcriber IDs are refused. The command cannot authenticate
 people or judge a transcript. It runs no OCR, model or training job.
+The review file has no subsequent decision history. Confirm that the
+judgment is still current with the source owner before reuse. The
+[table example](table_review.md) illustrates the distinction for a CSV.
 
 The Python functions in `englib.generation` accept `pathlib.Path` arguments
 in the same order as the commands. Use `synthetic`, `questions` and

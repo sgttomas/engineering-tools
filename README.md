@@ -4,18 +4,22 @@ Build a reference library from material you control. Follow a search result
 to a specific revision and location, prepare training examples and compare
 what different tools or models do with the same evidence.
 
-This first release is designed for small, trusted local collections. The
+Engineering Tools is designed for small, trusted local collections. The
 command line and Python APIs work offline. No account, cloud service or
 model is needed to try the examples.
+
+New in v0.3.0, [compare graded runs](docs/outcomes.md) on the same
+successful cases or [check two table readings](docs/table_review.md)
+against a CSV or TSV original and the owner's current decision history.
 
 ## Install the release
 
 In a Python 3.11 or newer virtual environment, install the
-[release wheel](https://github.com/sgttomas/engineering-tools/releases/tag/v0.2.0)
+[release wheel](https://github.com/sgttomas/engineering-tools/releases/tag/v0.3.0)
 and run the offline demo.
 
 ```sh
-python3 -m pip install https://github.com/sgttomas/engineering-tools/releases/download/v0.2.0/engineering_tools-0.2.0-py3-none-any.whl
+python3 -m pip install https://github.com/sgttomas/engineering-tools/releases/download/v0.3.0/engineering_tools-0.3.0-py3-none-any.whl
 englib demo
 ```
 
@@ -67,6 +71,7 @@ include examples, data formats, dependencies and limits.
 | [Read scans](docs/ocr.md) | `ocr` | Locate words and flag numbers, symbols and uncertain readings. |
 | [Reconstruct tables](docs/quality.md) | `table` | Map word boxes to cells and inspect unplaced words. |
 | [Verify transcriptions](docs/quality.md) | `compare-readings` | Locate changes to tokens, numbers and cell positions. |
+| [Check a table reading](docs/table_review.md) | `table-review` | Compare both readings with an original CSV or TSV and distinguish past decisions from a current approval. |
 | [Assess quality](docs/quality.md) | `quality` | Draw a repeatable sample and bound the error count while retaining unknown outcomes. |
 | [Audit coverage](docs/cataloguing.md) | `coverage` | Distinguish missing, changed, unreadable and checked material within the searchable scope. |
 | [Create a reader](docs/publication.md) | `publish` | Build local, navigable HTML from individually authorized passages. |
@@ -95,6 +100,7 @@ include examples, data formats, dependencies and limits.
 | [Build vision datasets](docs/generation.md) | `vision-examples` | Match reviewed transcripts to the exact page images. |
 | [Fine-tune locally](docs/tuning.md) | `fine-tune`, `tune-operator` | Plan or explicitly fit a CPU update to a supported model's final normalization layer. |
 | [Compare model runs](docs/comparison.md) | `roster-hash`, `compare-models` | Compare outcomes on a fixed roster, including omissions and errors. |
+| [Compare graded results](docs/outcomes.md) | `compare-outcomes` | Find the cases every configuration passed and compare output tokens where all supplied measurements. |
 | [Profile a deployment](docs/comparison.md) | `profile` | Measure a callable in Python and check saved latency and memory measurements against budgets. |
 
 ### Engineering application operators
