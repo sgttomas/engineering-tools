@@ -8,7 +8,7 @@ from dataclasses import asdict, replace
 from hashlib import sha256
 from pathlib import Path
 
-from .model import PARTITIONS, LibraryError, Source
+from .model import PARTITIONS, LibraryError, Source, StaleSourceError
 
 
 def _unique(pairs: list[tuple]) -> dict:
@@ -22,12 +22,21 @@ def _reject_constant(_value: str) -> None:
     raise LibraryError("Invalid JSON number")
 
 
-def read_json(path: Path) -> object:
+def read_json(path: Path, *, parse_float=float) -> object:
+    try:
+        return parse_json(path.read_bytes(), parse_float=parse_float)
+    except OSError:
+        raise LibraryError("Cannot read UTF-8 JSON input") from None
+
+
+def parse_json(data: bytes, *, parse_float=float) -> object:
+    """Parse exactly the bytes that passed any preceding fingerprint check."""
     try:
         return json.loads(
-            path.read_text(encoding="utf-8-sig"),
+            data.decode("utf-8-sig"),
             object_pairs_hook=_unique,
             parse_constant=_reject_constant,
+            parse_float=parse_float,
         )
     except LibraryError:
         raise
@@ -113,7 +122,7 @@ def to_inventory(sources: tuple[Source, ...]) -> dict:
     return {"version": 1, "sources": rows}
 
 
-def _read_file(root: Path, source: Source) -> bytes:
+def _read_file(root: Path, source: Source, *, max_bytes: int | None = None) -> bytes:
     if not source.uses or source.path is None:
         raise LibraryError("Source is excluded or lacks a local file")
     try:
@@ -125,18 +134,23 @@ def _read_file(root: Path, source: Source) -> bytes:
                 raise LibraryError("Source paths cannot use symbolic links")
         if not path.resolve(strict=True).is_relative_to(base) or not path.is_file():
             raise LibraryError("Expected an ordinary file inside the inventory folder")
-        data = path.read_bytes()
+        if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 1):
+            raise LibraryError("Expected a positive file size limit")
+        with path.open("rb") as stream:
+            data = stream.read() if max_bytes is None else stream.read(max_bytes + 1)
+        if max_bytes is not None and len(data) > max_bytes:
+            raise LibraryError("Source file exceeds the size limit")
     except (OSError, RuntimeError):
         raise LibraryError("Cannot open a local source file") from None
     if source.sha256 and sha256(data).hexdigest() != source.sha256:
-        raise LibraryError("Source bytes changed. Review the revision and fingerprint")
+        raise StaleSourceError("Source bytes changed. Review the revision and fingerprint")
     return data
 
 
-def read_pinned(root: Path, source: Source) -> bytes:
+def read_pinned(root: Path, source: Source, *, max_bytes: int | None = None) -> bytes:
     if not source.sha256:
         raise LibraryError("Pin the source fingerprint before reading evidence")
-    return _read_file(root, source)
+    return _read_file(root, source, max_bytes=max_bytes)
 
 
 def pin(root: Path, sources: tuple[Source, ...]) -> tuple[Source, ...]:

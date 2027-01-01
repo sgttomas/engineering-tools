@@ -4,14 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "engineering-tools"
-version = "0.1.0.dev0"
-description = "Local reference library and evidence-based dataset tools"
+version = "0.2.0.dev0"
+description = "Offline reference libraries, dataset preparation and engineering operator evaluation"
 requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
 pdf = ["pypdf>=6.14.2,<8"]
 office = ["openpyxl>=3.1,<4", "python-docx>=1.2,<2"]
+vision = ["Pillow>=10"]
+tuning = [
+  "torch>=2.8,<3", "transformers>=5,<6", "tokenizers>=0.22,<1", "safetensors>=0.5,<1"
+]
 
 [project.scripts]
 englib = "englib.cli:main"

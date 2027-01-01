@@ -7,6 +7,10 @@ class LibraryError(ValueError):
     """A problem with the inventory, input material or requested use."""
 
 
+class StaleSourceError(LibraryError):
+    """A file no longer matches the original source fingerprint."""
+
+
 PARTITIONS = ("training", "development", "evaluation")
 
 
